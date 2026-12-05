@@ -1,0 +1,32 @@
+// How the game is hosted on Cloudflare's free plan (see the README's Hosting section).
+// `npm run deploy` builds the game and sends it, with server/cloudflare.ts, to Cloudflare.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "illini-theft-auto",
+  "main": "server/cloudflare.ts",
+  "compatibility_date": "2026-10-15",
+  // The built game is served as plain files, free and unlimited. Only addresses that are not
+  // files (/ws and /health) run server/cloudflare.ts.
+  "assets": {
+    "directory": "./dist",
+  },
+  // The one shared world is a single Durable Object (see server/cloudflare.ts).
+  "durable_objects": {
+    "bindings": [{ "name": "WORLD", "class_name": "WorldObject" }],
+  },
+  // The free plan only has Durable Objects that keep their data in SQLite. v2 (2026-11-20)
+  // replaced a game per room code with one shared world, and dropped the room-code gatekeeper.
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["RoomObject", "Gatekeeper"] },
+    {
+      "tag": "v2",
+      "renamed_classes": [{ "from": "RoomObject", "to": "WorldObject" }],
+      "deleted_classes": ["Gatekeeper"],
+    },
+  ],
+  "vars": {
+    // Pages on other sites that may use the server, separated by commas. The game's own pages
+    // always may, so this stays empty unless the game is also put somewhere else.
+    "ALLOWED_ORIGINS": "",
+  },
+}

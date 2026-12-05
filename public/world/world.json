@@ -1,0 +1,18 @@
+{
+  "area": {
+    "west": -88.25,
+    "east": -88.215,
+    "south": 40.092,
+    "north": 40.122
+  },
+  "origin": {
+    "lng": -88.2325,
+    "lat": 40.107
+  },
+  "ground": {
+    "columns": 5,
+    "rows": 6
+  },
+  "buildingCount": 3918,
+  "downloaded": "2026-10-13"
+}

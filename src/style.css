@@ -1,0 +1,2018 @@
+/*
+ * The game's look: dark see-through panels over the 3D world, a bold condensed display font
+ * (Bebas Neue) for titles and a squared-off one (Rajdhani) for everything else, angled corners
+ * on buttons, soft drop shadows, and small animations, like the menus of an open-world game.
+ */
+:root {
+  --panel: rgb(8 10 22 / 74%);
+  --panel-solid: rgb(12 14 28 / 92%);
+  --panel-edge: rgb(255 255 255 / 14%);
+  --text: #f2f4f8;
+  --muted-text: #a9b1c2;
+  --accent: #ff7a2f;
+  --accent-deep: #e84a27;
+  --cyan: #2fd4ff;
+  --health: #ff3d5a;
+  --good: #2bd9a3;
+  --display-font: "Bebas Neue", Impact, "Arial Narrow", sans-serif;
+  --ui-font: Rajdhani, "Segoe UI", system-ui, sans-serif;
+  --angled: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  --shadow: 0 6px 24px rgb(0 0 0 / 45%);
+  font-family: var(--ui-font);
+  font-weight: 600;
+  color: var(--text);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* Classes that set "display" would otherwise bring a hidden element back. */
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: #05060c;
+}
+
+button {
+  font-family: inherit;
+}
+
+kbd {
+  display: inline-block;
+  min-width: 1.5em;
+  padding: 0 0.35em;
+  border: 1px solid rgb(255 255 255 / 35%);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 8%);
+  font: 700 0.8em/1.4 var(--ui-font);
+  text-align: center;
+}
+
+.game-area {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  background: #0a0c16;
+}
+
+/* The game area is a stack: the 3D world, then the game's own panels, then the screens over it. */
+.world {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.world canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.top-controls,
+.top-right,
+.look-hint,
+.game-hud,
+.world-status,
+.area-banner,
+.damage-edge,
+.hit-flash {
+  z-index: 2;
+}
+
+.end-screen,
+.door-prompt,
+.honk-indicator,
+.fade-screen {
+  z-index: 3;
+}
+
+.pause-menu {
+  z-index: 4;
+}
+
+.start-screen {
+  z-index: 5;
+}
+
+/*
+ * A panel of the game's own: dark and see-through. Panels shown during play do not blur the
+ * world behind them: re-blurring the moving 3D view every frame cost most of the frame rate.
+ * Only the pause menu, shown while play is frozen, blurs what is behind it.
+ */
+.hud-panel,
+.weather-indicator,
+.menu-chip,
+.mode-tabs,
+.look-hint,
+.vitals,
+.inventory {
+  border: 1px solid var(--panel-edge);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+
+/* Labels are placed by moving them from the top left corner to their landmark each frame. */
+.world-labels {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.world-labels.is-hidden {
+  display: none;
+}
+
+.place-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 2px 10px;
+  border-left: 3px solid var(--accent);
+  background: rgb(8 10 22 / 70%);
+  color: var(--text);
+  font: 700 0.85rem var(--ui-font);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 80%);
+}
+
+.note {
+  margin: 0;
+  color: var(--muted-text);
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Buttons: angled corners, bold capitals, a glow on hover. */
+.primary-button,
+.secondary-button,
+.menu-item,
+.weather-choice {
+  min-height: 46px;
+  padding: 8px 26px;
+  border: 0;
+  clip-path: var(--angled);
+  font: 700 1.1rem var(--ui-font);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    transform 0.15s,
+    filter 0.15s,
+    background 0.15s;
+}
+
+.primary-button {
+  background: linear-gradient(135deg, var(--accent), var(--accent-deep));
+  color: #ffffff;
+}
+
+.secondary-button {
+  background: rgb(255 255 255 / 12%);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 30%);
+}
+
+.primary-button:hover:not(:disabled),
+.secondary-button:hover:not(:disabled) {
+  filter: brightness(1.15) drop-shadow(0 0 10px rgb(255 122 47 / 60%));
+  transform: translateY(-1px);
+}
+
+.primary-button:active:not(:disabled),
+.secondary-button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.primary-button:disabled,
+.secondary-button:disabled {
+  filter: grayscale(1) brightness(0.6);
+  cursor: default;
+}
+
+.link-button {
+  min-height: 40px;
+  border: 0;
+  background: none;
+  color: var(--muted-text);
+  font: 600 0.95rem var(--ui-font);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.link-button:hover:not(:disabled) {
+  color: var(--text);
+}
+
+/* Shown over the world when the page opens, until the player picks how to start. */
+/*
+ * The menu over the live flight round campus: a dark fade from the left behind the menu,
+ * so it is easy to read, and a soft vignette, without blurring the moving view (which
+ * would cost frame rate).
+ */
+.start-screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 24px max(16px, 7vw);
+  background: #07061a;
+  animation: fade-in 0.8s ease-out;
+  transition:
+    opacity 0.25s ease,
+    visibility 0.25s;
+}
+
+.start-screen.is-live {
+  background: transparent;
+}
+
+/* Stepped aside while Settings or Controls, opened from it, are showing. */
+.start-screen.is-away {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Over the key art or the live flight, beneath the menu: the fade that keeps it readable. */
+.start-screen::after {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgb(5 6 12 / 85%) 0%, rgb(5 6 12 / 55%) 36%, transparent 68%),
+    radial-gradient(ellipse at 60% 50%, transparent 50%, rgb(0 0 0 / 55%));
+  content: "";
+}
+
+/*
+ * While the campus loads, the key art fills the screen: campus at dusk, neon flickering.
+ * Once the live flight is ready it crossfades into it, then is put away (main.ts).
+ */
+.start-backdrop {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: opacity 1.6s ease 0.4s;
+}
+
+.start-screen.is-live .start-backdrop {
+  opacity: 0;
+}
+
+/*
+ * Centred up and down, but in a short window the menu scrolls rather than losing its top.
+ * A soft dark panel keeps the text readable over the moving flight.
+ */
+.start-card {
+  width: min(500px, 100%);
+  max-height: 100%;
+  overflow: hidden auto;
+  padding: 18px 16px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgb(6 8 16 / 55%), rgb(6 8 16 / 35%));
+  text-align: left;
+}
+
+/* While the menu is up, the game's own HUD is put away; only the frame rate stays. */
+.game-area.is-menu .top-controls,
+.game-area.is-menu .look-hint,
+.game-area.is-menu .weather-indicator,
+.game-area.is-menu .menu-chip,
+.game-area.is-menu .wanted-stars {
+  visibility: hidden;
+}
+
+.start-menu {
+  display: grid;
+  gap: 2px;
+  margin: 6px 0 18px;
+}
+
+/* Some items share a row, so the menu stays short enough to fit without scrolling. */
+.start-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+}
+
+/* Each item slides in from the left in turn; hovering lights it up and sweeps a line under it. */
+.start-item {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  padding: 8px 14px 12px;
+  border: none;
+  border-radius: 6px;
+  color: #ffffff;
+  text-align: left;
+  background: transparent;
+  cursor: pointer;
+  animation: menu-slide-in 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(0.25s + var(--order, 0) * 0.09s);
+  transition:
+    transform 0.2s ease,
+    background 0.2s ease;
+}
+
+.start-item::after {
+  position: absolute;
+  bottom: 6px;
+  left: 14px;
+  width: 0;
+  height: 2px;
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent);
+  content: "";
+  transition: width 0.25s ease;
+}
+
+.start-item-name {
+  font: 400 2.1rem / 1 var(--display-font);
+  letter-spacing: 0.06em;
+  transition:
+    color 0.2s ease,
+    text-shadow 0.2s ease;
+}
+
+.start-item-hint {
+  color: var(--muted-text);
+  font-size: 0.9rem;
+}
+
+.start-item:hover:not(:disabled),
+.start-item:focus-visible {
+  background: rgb(255 122 47 / 10%);
+  transform: translateX(8px);
+}
+
+.start-item:hover:not(:disabled) .start-item-name,
+.start-item:focus-visible .start-item-name {
+  color: var(--accent);
+  text-shadow: 0 0 16px rgb(255 122 47 / 60%);
+}
+
+.start-item:hover:not(:disabled)::after,
+.start-item:focus-visible::after {
+  width: 55%;
+}
+
+.start-item:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+@keyframes menu-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(-48px);
+  }
+}
+
+.start-kicker {
+  margin: 0;
+  color: var(--accent);
+  font-size: 0.95rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.start-title {
+  margin: 6px 0 0;
+  animation: menu-slide-in 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* The title art (scripts/build-banner.mjs): drawn letters, sharp at any size. */
+.start-title img {
+  display: block;
+  width: min(370px, 76vw, 44vh);
+  height: auto;
+}
+
+.start-tagline {
+  margin: 8px 0 26px;
+  color: var(--muted-text);
+  font-size: 1.15rem;
+  letter-spacing: 0.06em;
+}
+
+.start-note {
+  margin: 0 0 4px;
+  color: var(--muted-text);
+  font-size: 0.95rem;
+}
+
+.start-credits {
+  margin: 28px 0 0;
+  color: rgb(169 177 194 / 70%);
+  font-size: 0.75rem;
+  letter-spacing: 0.03em;
+}
+
+.world-status {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px;
+  background: var(--panel-solid);
+  font-size: 1.2rem;
+  text-align: center;
+}
+
+.world-status p {
+  flex-basis: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  line-height: 1.4;
+}
+
+.world-status button {
+  min-height: 46px;
+  padding: 8px 26px;
+  border: 0;
+  clip-path: var(--angled);
+  background: linear-gradient(135deg, var(--accent), var(--accent-deep));
+  color: #ffffff;
+  font: 700 1.1rem var(--ui-font);
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+/* Top left: how the player gets around. */
+.top-controls {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+}
+
+.mode-tabs {
+  display: flex;
+  overflow: hidden;
+  clip-path: var(--angled);
+}
+
+.mode-tabs button {
+  min-height: 38px;
+  padding: 6px 16px;
+  border: 0;
+  background: none;
+  color: var(--muted-text);
+  font: 700 0.95rem var(--ui-font);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    color 0.15s,
+    background 0.15s;
+}
+
+.mode-tabs button:hover:not(:disabled) {
+  color: var(--text);
+}
+
+.mode-tabs button[aria-pressed="true"] {
+  background: linear-gradient(135deg, var(--accent), var(--accent-deep));
+  color: #ffffff;
+}
+
+.mode-tabs button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Top right: the weather and the time, and the way into the menu. */
+.top-right {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.weather-indicator {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px 6px 10px;
+  border-radius: 999px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.weather-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.05;
+}
+
+.weather-name {
+  font: 400 1.25rem var(--display-font);
+  letter-spacing: 0.08em;
+}
+
+.weather-clock {
+  color: var(--muted-text);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.menu-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  color: var(--muted-text);
+  font: 600 0.85rem var(--ui-font);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.menu-chip:hover,
+.weather-indicator:hover {
+  color: var(--text);
+  border-color: rgb(255 255 255 / 30%);
+}
+
+/* Weather icons, drawn with CSS so they look the same on every computer. */
+.weather-icon {
+  position: relative;
+  display: inline-block;
+  width: 26px;
+  height: 26px;
+  flex: none;
+}
+
+.weather-icon-sunny {
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffe27a 40%, #ffb627 41% 55%, transparent 56%);
+  box-shadow: 0 0 12px rgb(255 200 60 / 70%);
+}
+
+.weather-icon-rainy::before,
+.weather-icon-winter::before {
+  position: absolute;
+  top: 3px;
+  left: 1px;
+  width: 24px;
+  height: 12px;
+  border-radius: 8px;
+  background: #c9d3e0;
+  content: "";
+}
+
+.weather-icon-rainy::after {
+  position: absolute;
+  top: 16px;
+  left: 6px;
+  width: 14px;
+  height: 8px;
+  background: repeating-linear-gradient(100deg, #6fc3ff 0 2px, transparent 2px 5px);
+  content: "";
+}
+
+.weather-icon-winter::after {
+  position: absolute;
+  top: 15px;
+  left: 4px;
+  color: #ffffff;
+  font-size: 11px;
+  letter-spacing: 3px;
+  content: "✻✻";
+}
+
+.weather-icon-neon {
+  border-radius: 50%;
+  box-shadow:
+    inset -7px -3px 0 0 #ff4fa3,
+    0 0 10px rgb(255 79 163 / 70%);
+}
+
+.look-hint {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: 999px;
+  color: var(--muted-text);
+  font-size: 0.9rem;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+/* The name of a part of campus, sweeping in as the player arrives there. */
+.area-banner {
+  position: absolute;
+  top: 18%;
+  left: 50%;
+  color: #ffffff;
+  font: 400 clamp(2.4rem, 6vw, 4.2rem) var(--display-font);
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+  text-shadow:
+    0 0 18px rgb(255 122 47 / 60%),
+    0 3px 0 rgb(0 0 0 / 65%);
+  opacity: 0;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.area-banner.is-showing {
+  animation: area-banner 3.6s ease-out forwards;
+}
+
+@keyframes area-banner {
+  0% {
+    letter-spacing: 0.5em;
+    opacity: 0;
+  }
+  15% {
+    letter-spacing: 0.12em;
+    opacity: 1;
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/*
+ * The crosshair: four thin lines round a small gap and a dot, with a dark edge so it shows on
+ * any background. The lines spread apart while moving, and it turns red on a person.
+ */
+.crosshair {
+  --spread: 0px;
+  --gap: 5px;
+  --crosshair-color: rgb(255 255 255 / 92%);
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 2;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  filter: drop-shadow(0 0 1px rgb(0 0 0 / 90%)) drop-shadow(0 0 2px rgb(0 0 0 / 50%));
+}
+
+.crosshair.is-on-target {
+  --crosshair-color: #ff3b4a;
+}
+
+.crosshair-line,
+.crosshair-dot {
+  position: absolute;
+  background: var(--crosshair-color);
+  transition:
+    transform 0.12s ease-out,
+    background 0.1s;
+}
+
+.crosshair-line {
+  width: 2px;
+  height: 9px;
+  margin: -4.5px 0 0 -1px;
+}
+
+.crosshair-left,
+.crosshair-right {
+  width: 9px;
+  height: 2px;
+  margin: -1px 0 0 -4.5px;
+}
+
+.crosshair-up {
+  transform: translateY(calc(-1 * (var(--gap) + 4.5px + var(--spread))));
+}
+
+.crosshair-down {
+  transform: translateY(calc(var(--gap) + 4.5px + var(--spread)));
+}
+
+.crosshair-left {
+  transform: translateX(calc(-1 * (var(--gap) + 4.5px + var(--spread))));
+}
+
+.crosshair-right {
+  transform: translateX(calc(var(--gap) + 4.5px + var(--spread)));
+}
+
+.crosshair-dot {
+  width: 3px;
+  height: 3px;
+  margin: -1.5px 0 0 -1.5px;
+  border-radius: 50%;
+}
+
+/* Only on foot, and never over a menu. */
+.game-area:not(.walking) .crosshair,
+.game-area.is-paused .crosshair {
+  display: none;
+}
+
+/* The edges of the view turn red as health runs low, from about two thirds down. */
+.damage-edge {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 45%, rgb(190 0 30 / 75%));
+  opacity: calc(max(0, var(--hurt, 0) - 0.35) * 1.55);
+  pointer-events: none;
+  transition: opacity 0.4s ease-out;
+}
+
+/* What E does here, when the player is at a door. */
+.honk-indicator {
+  position: absolute;
+  top: 16%;
+  left: 50%;
+  padding: 4px 18px;
+  border-radius: 999px;
+  color: #ffffff;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  background: rgb(232 74 39 / 88%);
+  transform: translateX(-50%);
+  pointer-events: none;
+  animation: honk-flash 0.28s ease-in-out infinite alternate;
+}
+
+.honk-indicator[hidden] {
+  display: none;
+}
+
+@keyframes honk-flash {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0.55;
+  }
+}
+
+.door-prompt {
+  position: absolute;
+  bottom: 120px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  color: #ffffff;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  background: rgb(8 10 16 / 72%);
+  transform: translateX(-50%);
+  pointer-events: none;
+  animation: fade-in 0.2s ease-out;
+}
+
+/* A quick fade to black and back, going in or out of a building. */
+.fade-screen {
+  position: absolute;
+  inset: 0;
+  background: #000000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.fade-screen.is-black {
+  opacity: 1;
+}
+
+/* WASTED or BUSTED, over the game turned grey. */
+.end-screen {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 6px;
+  text-align: center;
+  background: rgb(0 0 0 / 30%);
+  backdrop-filter: grayscale(1) contrast(1.15);
+  animation: fade-in 0.8s ease-out;
+}
+
+.end-title {
+  margin: 0;
+  color: #d4142e;
+  font: 400 clamp(4.5rem, 14vw, 9rem) / 1 var(--display-font);
+  letter-spacing: 0.08em;
+  text-shadow:
+    0 0 24px rgb(0 0 0 / 70%),
+    0 4px 0 rgb(0 0 0 / 80%);
+}
+
+.end-screen[data-end="busted"] .end-title {
+  color: #5b8cff;
+}
+
+.end-note {
+  margin: 0;
+  color: #ffffff;
+  font-size: 1.15rem;
+  font-weight: 600;
+  text-shadow: 0 2px 6px rgb(0 0 0 / 85%);
+}
+
+/* The frame rate counter, under the menu: green when smooth, yellow when playable, red when not. */
+.fps-counter {
+  margin: 0;
+  padding: 3px 10px;
+  border-radius: 12px;
+  text-align: right;
+  color: #7dff9a;
+  font: 700 0.9rem / 1.2 var(--ui-font);
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  background: rgb(8 10 16 / 60%);
+}
+
+/* What the frame cost to draw, under the rate, smaller and plainer. */
+.fps-detail {
+  display: block;
+  color: #c9d2e0;
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+}
+
+.fps-counter[data-rating="fair"] {
+  color: #ffd166;
+}
+
+.fps-counter[data-rating="poor"] {
+  color: #ff5a6e;
+}
+
+/* The wanted level: five stars under the menu, one lit for each level. */
+.wanted-stars {
+  display: flex;
+  gap: 2px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgb(8 10 16 / 55%);
+}
+
+.wanted-star::before {
+  content: "\2605";
+  color: rgb(255 255 255 / 22%);
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+.wanted-star.is-lit::before {
+  color: #ffffff;
+  text-shadow:
+    0 0 8px rgb(255 255 255 / 70%),
+    0 2px 0 rgb(0 0 0 / 70%);
+}
+
+/* About to lose a star: the lit ones blink. */
+.wanted-stars.is-losing .wanted-star.is-lit::before {
+  animation: star-blink 0.9s ease-in-out infinite;
+}
+
+@keyframes star-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+/* A red glow round the edges of the view when a zap, punch or ram lands. */
+.hit-flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 55%, rgb(255 40 70 / 55%));
+  opacity: 0;
+  pointer-events: none;
+}
+
+.hit-flash.is-flashing {
+  animation: hit-flash 0.5s ease-out;
+}
+
+@keyframes hit-flash {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* Covers the world without getting in the way of dragging it; only its panels take clicks. */
+.game-hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.hud-panel,
+.game-pad,
+.minimap-frame,
+.inventory {
+  position: absolute;
+  pointer-events: auto;
+}
+
+/* Top left, under the tabs: speed or stamina, the nearest landmark, and the jobs on offer. */
+.hud-panel {
+  top: 64px;
+  left: 14px;
+  width: min(290px, calc(100% - 28px));
+  padding: 10px 14px;
+  clip-path: var(--angled);
+  animation: fade-in 0.3s ease-out;
+}
+
+.hud-panel p {
+  margin: 0 0 4px;
+  line-height: 1.3;
+}
+
+.hud-status {
+  color: var(--muted-text);
+  font-size: 0.95rem;
+}
+
+.hud-status:empty {
+  display: none;
+}
+
+.hud-nearby-name {
+  font: 400 1.4rem var(--display-font);
+  letter-spacing: 0.06em;
+}
+
+.hud-mission {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--panel-edge);
+}
+
+.hud-mission .primary-button,
+.hud-mission .secondary-button {
+  min-height: 38px;
+  padding: 6px 16px;
+  font-size: 0.95rem;
+}
+
+.campaign-hint {
+  color: #ffb36b;
+}
+
+/* The countdown: big enough to read at a glance while driving. */
+.hud-clock {
+  font: 400 2rem var(--display-font);
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-speed {
+  font: 400 2rem var(--display-font);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Bottom left: a round minimap with the player's arrow in the middle. */
+.minimap-frame {
+  bottom: 30px;
+  left: 18px;
+  width: 190px;
+  height: 190px;
+  overflow: hidden;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 3px rgb(255 255 255 / 85%),
+    0 0 0 6px rgb(8 10 22 / 70%),
+    var(--shadow);
+}
+
+.minimap {
+  width: 100%;
+  height: 100%;
+}
+
+.minimap-player {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  border-right: 8px solid transparent;
+  border-bottom: 20px solid var(--accent);
+  border-left: 8px solid transparent;
+  filter: drop-shadow(0 0 2px #ffffff) drop-shadow(0 0 3px rgb(0 0 0 / 60%));
+  transform: translate(-50%, -60%);
+}
+
+.minimap-credit {
+  position: absolute;
+  bottom: 8px;
+  left: 30px;
+  margin: 0;
+  color: rgb(255 255 255 / 60%);
+  font-size: 0.65rem;
+  letter-spacing: 0.03em;
+}
+
+/* Above the minimap: health, and stamina on foot. */
+.vitals {
+  position: absolute;
+  bottom: 234px;
+  left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 175px;
+  padding: 8px 12px;
+  clip-path: var(--angled);
+}
+
+.vital {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.vital-label {
+  width: 28px;
+  color: var(--muted-text);
+  font-size: 0.8rem;
+  letter-spacing: 0.1em;
+}
+
+.vital-bar {
+  flex: 1;
+  height: 9px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 12%);
+}
+
+.vital-fill {
+  width: 100%;
+  height: 100%;
+  transform-origin: left;
+  transition: transform 0.2s ease-out;
+}
+
+.health-fill {
+  background: linear-gradient(90deg, #ff3d5a, #ff7a6b);
+  box-shadow: 0 0 8px rgb(255 61 90 / 60%);
+}
+
+.stamina-fill {
+  background: linear-gradient(90deg, var(--good), #b8ff5c);
+  transition: background 0.3s;
+}
+
+.stamina-fill.is-exhausted {
+  background: linear-gradient(90deg, #ff3d5a, #ff8a3d);
+}
+
+/* Bottom middle on foot: the inventory, with what is held lit up. */
+.inventory {
+  bottom: 30px;
+  left: 50%;
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+  clip-path: var(--angled);
+  transform: translateX(-50%);
+}
+
+.inventory button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 14px;
+  border: 1px solid rgb(255 255 255 / 12%);
+  background: rgb(255 255 255 / 6%);
+  color: var(--muted-text);
+  font: 700 0.95rem var(--ui-font);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    color 0.15s,
+    box-shadow 0.15s;
+}
+
+.inventory button:hover {
+  color: var(--text);
+}
+
+.inventory button[aria-pressed="true"] {
+  border-color: var(--cyan);
+  color: #ffffff;
+  box-shadow:
+    0 0 12px rgb(47 212 255 / 50%),
+    inset 0 0 12px rgb(47 212 255 / 20%);
+}
+
+.inventory .inventory-use {
+  border-color: rgb(255 79 163 / 60%);
+  color: #ff9cc0;
+}
+
+/* Bottom right while driving: the gauge cluster, a rev counter and a speedometer. */
+.gauges {
+  position: absolute;
+  right: 18px;
+  bottom: 22px;
+  display: flex;
+  gap: 4px;
+  pointer-events: none;
+  animation: fade-in 0.3s ease-out;
+}
+
+.gauge {
+  filter: drop-shadow(0 8px 18px rgb(0 0 0 / 55%));
+}
+
+@media (max-width: 760px) {
+  .gauges .gauge {
+    width: 130px !important;
+    height: 130px !important;
+  }
+}
+
+/* The on-screen buttons are only for touch screens; with a keyboard they would be clutter. */
+.game-pad {
+  right: 14px;
+  bottom: 30px;
+  display: grid;
+  grid-template-columns: repeat(3, 52px);
+  gap: 5px;
+  padding: 6px;
+  border-radius: 12px;
+  background: var(--panel);
+  /* Holding a button must not select text or scroll the page. */
+  touch-action: none;
+  user-select: none;
+}
+
+.game-pad button {
+  width: 52px;
+  height: 52px;
+  border: 1px solid var(--panel-edge);
+  border-radius: 10px;
+  background: rgb(255 255 255 / 10%);
+  color: var(--text);
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+
+.game-pad button:active {
+  background: rgb(255 122 47 / 45%);
+}
+
+.game-pad .game-pad-wide {
+  grid-column: 1 / -1;
+  width: auto;
+  font: 700 1rem var(--ui-font);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.game-pad-label {
+  align-self: center;
+  color: var(--muted-text);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .game-pad {
+    display: none;
+  }
+}
+
+/* What only makes sense on foot, or only in a car. */
+.game-area.driving .walking-only {
+  display: none;
+}
+
+.game-area:not(.driving) .driving-only {
+  display: none;
+}
+
+/* Flying, the helicopter's instruments show; what is for walking does not. */
+.game-area.flying .walking-only,
+.game-area:not(.flying) .flying-only {
+  display: none;
+}
+
+.game-area.playing .world canvas {
+  /* Dragging must not scroll the page on a touch screen. */
+  touch-action: none;
+}
+
+.game-area.walking .world canvas {
+  cursor: crosshair;
+}
+
+/* A text cutscene: a caption box across the bottom of the game, like subtitles in a film. */
+.cutscene {
+  position: fixed;
+  inset: auto 0 26px;
+  width: min(700px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 16px 22px;
+  border: 1px solid var(--panel-edge);
+  clip-path: var(--angled);
+  background: var(--panel-solid);
+  color: var(--text);
+  box-shadow: var(--shadow);
+  font-family: var(--ui-font);
+  animation: fade-in 0.25s ease-out;
+}
+
+.cutscene-heading {
+  margin: 0 0 4px;
+  color: var(--accent);
+  font: 400 1.1rem var(--display-font);
+  letter-spacing: 0.18em;
+}
+
+.cutscene-speaker {
+  margin: 0;
+  color: var(--cyan);
+  font-size: 1rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.cutscene-line {
+  min-height: 3em;
+  margin: 6px 0 12px;
+  font-size: 1.3rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.cutscene-buttons {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.cutscene-progress {
+  margin-right: auto;
+  color: var(--muted-text);
+  font-size: 0.9rem;
+}
+
+.cutscene .primary-button {
+  min-height: 40px;
+  padding: 6px 20px;
+}
+
+/* The pause menu: the world blurred and dimmed behind a column of big menu items. */
+.pause-menu {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 24px 8vw;
+  background: linear-gradient(90deg, rgb(5 6 12 / 85%), rgb(5 6 12 / 40%));
+  backdrop-filter: blur(10px) brightness(0.7);
+  -webkit-backdrop-filter: blur(10px) brightness(0.7);
+  animation: fade-in 0.25s ease-out;
+}
+
+/* Over the start screen's moving flight: no blur (costly there), and the start screen's fade. */
+.pause-menu.is-over-start {
+  padding: 24px max(16px, 7vw);
+  background:
+    linear-gradient(90deg, rgb(5 6 12 / 85%) 0%, rgb(5 6 12 / 55%) 36%, transparent 68%),
+    radial-gradient(ellipse at 60% 50%, transparent 50%, rgb(0 0 0 / 55%));
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* Each page sits on a dark panel, so its text is readable over anything behind it. */
+.pause-panel {
+  width: min(500px, 100%);
+  max-height: 100%;
+  overflow: hidden auto;
+  padding: 22px 24px 18px;
+  border: 1px solid var(--panel-edge);
+  border-radius: 12px;
+  background: rgb(8 10 20 / 80%);
+  box-shadow: var(--shadow);
+}
+
+.pause-title {
+  margin: 0 0 14px;
+  font: 400 clamp(2.8rem, 7vw, 4.2rem) / 0.9 var(--display-font);
+  letter-spacing: 0.06em;
+  text-shadow: 0 0 22px rgb(255 122 47 / 45%);
+}
+
+.pause-page {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  animation: slide-in 0.2s ease-out;
+}
+
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+}
+
+.menu-item {
+  position: relative;
+  padding: 10px 22px;
+  background: rgb(255 255 255 / 6%);
+  color: var(--text);
+  font-size: 1.35rem;
+  text-align: left;
+}
+
+.menu-item::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 0;
+  background: linear-gradient(90deg, var(--accent), transparent);
+  content: "";
+  opacity: 0.85;
+  transition: width 0.2s ease-out;
+}
+
+.menu-item:hover::before,
+.menu-item:focus-visible::before {
+  width: 100%;
+}
+
+.menu-item:hover,
+.menu-item:focus-visible {
+  transform: translateX(6px);
+  outline: none;
+}
+
+.pause-note {
+  margin: 0 0 10px;
+  color: var(--muted-text);
+  font-size: 1.05rem;
+  line-height: 1.45;
+}
+
+.menu-item-quiet {
+  margin-top: 10px;
+  color: var(--muted-text);
+  font-size: 1.05rem;
+}
+
+.pause-hint {
+  margin-left: 8px;
+  color: var(--muted-text);
+  font: 600 0.85rem var(--ui-font);
+  letter-spacing: 0.08em;
+}
+
+.menu-back {
+  align-self: flex-start;
+  margin-top: 12px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--muted-text);
+  font: 700 1rem var(--ui-font);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.menu-back::before {
+  content: "‹  ";
+}
+
+.menu-back:hover {
+  color: var(--text);
+}
+
+.weather-choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.weather-choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  background: rgb(255 255 255 / 7%);
+  color: var(--text);
+  font-size: 1.05rem;
+}
+
+.weather-choice:hover {
+  background: rgb(255 255 255 / 14%);
+}
+
+.weather-choice[aria-pressed="true"] {
+  background: linear-gradient(135deg, rgb(255 122 47 / 85%), rgb(232 74 39 / 85%));
+}
+
+.controls-list {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 16px;
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+/* Keys keep their size beside a description that runs onto two lines. */
+.controls-list dt {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  color: var(--text);
+}
+
+.controls-list dd {
+  margin: 0;
+  color: var(--muted-text);
+}
+
+.setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 14px;
+  background: rgb(255 255 255 / 6%);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+/* A switch, drawn over the checkbox it stands for. */
+.setting input[type="checkbox"] {
+  position: relative;
+  width: 46px;
+  height: 24px;
+  margin: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 20%);
+  cursor: pointer;
+  appearance: none;
+  transition: background 0.2s;
+}
+
+.setting input[type="checkbox"]::after {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  content: "";
+  transition: transform 0.2s;
+}
+
+.setting input[type="checkbox"]:checked {
+  background: var(--accent);
+}
+
+.setting input[type="checkbox"]:checked::after {
+  transform: translateX(22px);
+}
+
+.segmented {
+  display: flex;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 10%);
+}
+
+.segmented button {
+  min-height: 32px;
+  padding: 4px 14px;
+  border: 0;
+  background: none;
+  color: var(--muted-text);
+  font: 700 0.9rem var(--ui-font);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.segmented button[aria-pressed="true"] {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.credits-text {
+  margin: 0;
+  color: var(--muted-text);
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.credits-text a {
+  color: var(--text);
+}
+
+@media (max-width: 760px) {
+  .inventory {
+    top: 64px;
+    right: 14px;
+    bottom: auto;
+    left: auto;
+    flex-direction: column;
+    transform: none;
+  }
+
+  .hud-panel {
+    width: min(220px, calc(100% - 28px));
+    font-size: 0.9rem;
+  }
+
+  .minimap-frame {
+    width: 130px;
+    height: 130px;
+  }
+
+  .vitals {
+    bottom: 172px;
+    width: 150px;
+  }
+
+  .top-right .menu-chip {
+    display: none;
+  }
+}
+
+/* Online play: how the game stands, at the top of the screen and over every menu. */
+.online-chip {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 28px);
+  padding: 5px 16px;
+  border: 1px solid var(--panel-edge);
+  border-radius: 999px;
+  background: var(--panel-solid);
+  box-shadow: var(--shadow);
+  color: var(--text);
+  font: 700 1.05rem var(--ui-font);
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  cursor: pointer;
+  transform: translateX(-50%);
+}
+
+.online-chip:hover,
+.online-chip:focus-visible {
+  border-color: var(--accent);
+}
+
+.online-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--good);
+  box-shadow: 0 0 8px var(--good);
+}
+
+.online-chip[data-status="reconnecting"] .online-dot {
+  background: #ffc24a;
+  box-shadow: 0 0 8px #ffc24a;
+  animation: online-pulse 1s ease-in-out infinite alternate;
+}
+
+@keyframes online-pulse {
+  to {
+    opacity: 0.25;
+  }
+}
+
+.online-notice {
+  position: absolute;
+  top: 58px;
+  left: 50%;
+  z-index: 6;
+  max-width: min(560px, calc(100% - 28px));
+  margin: 0;
+  padding: 6px 16px;
+  border-left: 3px solid var(--accent);
+  background: var(--panel-solid);
+  box-shadow: var(--shadow);
+  color: var(--text);
+  font: 600 1.05rem var(--ui-font);
+  text-align: center;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+/* Play online: a name, and a line saying how it is going. */
+.online-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.online-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--muted-text);
+  font: 600 1rem var(--ui-font);
+  letter-spacing: 0.06em;
+}
+
+.online-field input {
+  min-height: 46px;
+  padding: 6px 12px;
+  border: 1px solid var(--panel-edge);
+  border-radius: 4px;
+  background: rgb(255 255 255 / 8%);
+  color: var(--text);
+  font: 700 1.3rem var(--ui-font);
+}
+
+.online-field input:focus {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.online-status {
+  min-height: 1.4em;
+  margin: 2px 0 0;
+  color: var(--muted-text);
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.online-status.is-error {
+  color: #ff9c9c;
+}
+
+/* Everyone online: on the Online page, and over the game while Tab is held. */
+.player-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.room-players {
+  max-height: min(40vh, 320px);
+  overflow-y: auto;
+}
+
+.player-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 4px 10px;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 5%);
+  color: var(--text);
+  font: 600 1.1rem var(--ui-font);
+}
+
+.player-row.is-me {
+  background: rgb(255 122 47 / 16%);
+}
+
+.player-row.is-away {
+  color: var(--muted-text);
+}
+
+.player-dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.player-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.player-note {
+  margin-left: auto;
+  color: var(--muted-text);
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.player-list-overlay {
+  position: absolute;
+  top: 58px;
+  left: 50%;
+  z-index: 7;
+  width: min(380px, calc(100% - 32px));
+  max-height: calc(100% - 120px);
+  overflow-y: auto;
+  padding: 12px 14px 14px;
+  border: 1px solid var(--panel-edge);
+  border-radius: 6px;
+  background: var(--panel-solid);
+  box-shadow: var(--shadow);
+  transform: translateX(-50%);
+}
+
+.player-list-title {
+  margin: 0 0 8px;
+  color: var(--text);
+  font: 700 1.15rem var(--ui-font);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.room-play {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.room-play .primary-button {
+  padding-inline: 8px;
+}
+
+/* From the start screen the room page starts play; from the pause menu it goes back to it. */
+.pause-menu:not(.is-over-start) .room-play,
+.pause-menu.is-over-start .room-resume {
+  display: none;
+}
+
+/* Other players' names, placed over their heads each frame like the landmarks' labels. */
+.player-tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 1px 8px;
+  border-left: 3px solid var(--player-color, var(--accent));
+  background: rgb(8 10 22 / 72%);
+  color: #ffffff;
+  font: 700 0.95rem var(--ui-font);
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 80%);
+}
+
+/* Health bars over people who were just hit, or are under the crosshair. */
+.health-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 46px;
+  height: 6px;
+  border: 1px solid rgb(0 0 0 / 70%);
+  border-radius: 3px;
+  background: rgb(10 12 18 / 75%);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.health-bar-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #5be37a;
+  transform-origin: left center;
+}
+
+.health-bar.is-low .health-bar-fill {
+  background: #ff5a6e;
+}
+
+/* Duels: the score at the top, the prompt above the inventory, the countdown and the result. */
+.duel-hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.duel-score,
+.duel-prompt {
+  position: absolute;
+  left: 50%;
+  margin: 0;
+  padding: 7px 16px;
+  border-radius: 999px;
+  color: #ffffff;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  background: rgb(8 10 16 / 76%);
+  transform: translateX(-50%);
+}
+
+.duel-score {
+  top: 14px;
+  border: 1px solid rgb(255 95 5 / 70%);
+}
+
+.duel-prompt {
+  bottom: 168px;
+}
+
+.duel-countdown {
+  position: absolute;
+  top: 28%;
+  left: 50%;
+  margin: 0;
+  color: #ffffff;
+  font: 800 6rem / 1 var(--ui-font);
+  letter-spacing: 0.04em;
+  text-shadow: 0 4px 24px rgb(0 0 0 / 80%);
+  transform: translateX(-50%);
+}
+
+.duel-result {
+  position: absolute;
+  top: 24%;
+  left: 50%;
+  min-width: 280px;
+  padding: 18px 28px;
+  border: 1px solid rgb(255 95 5 / 70%);
+  border-radius: 14px;
+  color: #ffffff;
+  text-align: center;
+  background: rgb(8 10 16 / 86%);
+  transform: translateX(-50%);
+  animation: fade-in 0.25s ease-out;
+}
+
+.duel-result h2 {
+  margin: 0 0 6px;
+  font-size: 1.9rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.duel-result p {
+  margin: 0;
+}
+
+.duel-result-stats {
+  margin-top: 8px !important;
+  color: #c9d2e0;
+  font-size: 0.85rem;
+}
+
+/* The full-screen map, opened with M. */
+.big-map {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  background: #0b0e16;
+}
+
+.big-map-view {
+  position: absolute;
+  inset: 0;
+}
+
+.big-map-bar {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  left: 14px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  color: #ffffff;
+  background: rgb(8 10 16 / 82%);
+}
+
+.big-map-title {
+  margin: 0;
+  font-size: 1.1rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.big-map-hint {
+  flex: 1;
+  margin: 0;
+  color: #c9d2e0;
+}
+
+.big-map-credit {
+  position: absolute;
+  right: 14px;
+  bottom: 10px;
+  margin: 0;
+  padding: 2px 8px;
+  border-radius: 6px;
+  color: #1c2230;
+  font-size: 0.75rem;
+  background: rgb(255 255 255 / 75%);
+}
+
+/* A landmark's pin: its name on a plate, with a point under it. */
+.big-map-pin {
+  padding: 4px 10px;
+  border: 2px solid #13294b;
+  border-radius: 8px;
+  color: #13294b;
+  font: 700 0.8rem var(--ui-font);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 35%);
+  cursor: pointer;
+}
+
+.big-map-pin:hover,
+.big-map-pin:focus-visible {
+  background: #ffe9d6;
+}
+
+.big-map-pin.is-waypoint {
+  border-color: #0a6f8c;
+  color: #04202a;
+  background: #2fd4ff;
+}
+
+/* Where the player is: an arrow pointing the way they face. */
+.big-map-player-holder {
+  z-index: 2;
+}
+
+.big-map-player {
+  width: 22px;
+  height: 28px;
+  background: #ff5f05;
+  clip-path: polygon(50% 0, 100% 100%, 50% 78%, 0 100%);
+  rotate: var(--heading, 0deg);
+}
+
+/* The waypoint's own label floating over it in the world, with how far it is. */
+.waypoint-label {
+  border-left-color: #2fd4ff;
+  color: #dff8ff;
+}

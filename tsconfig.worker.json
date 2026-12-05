@@ -1,0 +1,21 @@
+{
+  // Type-checks the Cloudflare server (server/cloudflare.ts) against Cloudflare's own runtime,
+  // which has no web page (no DOM) and has its own WebSocket and Durable Object types.
+  "compilerOptions": {
+    "target": "es2023",
+    "module": "esnext",
+    "lib": ["ES2023"],
+    "types": ["@cloudflare/workers-types"],
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "erasableSyntaxOnly": true,
+    "noFallthroughCasesInSwitch": true
+  },
+  "include": ["server/cloudflare.ts"]
+}

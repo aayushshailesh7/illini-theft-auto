@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Illini Theft Auto</title>
+    <meta
+      name="description"
+      content="Illini Theft Auto: an open-world game on the real University of Illinois campus, in the browser. Drive, walk and fly round Champaign-Urbana."
+    />
+    <meta property="og:site_name" content="Illini Theft Auto" />
+    <meta property="og:title" content="Illini Theft Auto" />
+    <meta
+      property="og:description"
+      content="An open-world game on the real University of Illinois campus, in the browser."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#13294B" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@500;600;700&display=swap"
+    />
+  </head>
+  <body>
+    <main id="game-area" class="game-area is-menu">
+      <div
+        id="world"
+        class="world"
+        aria-label="3D map of the University of Illinois campus and Champaign"
+      ></div>
+      <div class="top-controls">
+        <div class="mode-tabs" role="group" aria-label="How you get around">
+          <button id="mode-explore" type="button" aria-pressed="true">Map</button>
+          <button id="mode-driving" type="button" aria-pressed="false" disabled>Drive</button>
+          <button id="mode-walking" type="button" aria-pressed="false" disabled>Walk</button>
+          <button id="mode-flying" type="button" aria-pressed="false" disabled>Heli</button>
+        </div>
+      </div>
+      <div class="top-right">
+        <button id="weather-indicator" type="button" class="weather-indicator">
+          <span id="weather-icon" class="weather-icon" aria-hidden="true"></span>
+          <span class="weather-text">
+            <span id="weather-name" class="weather-name"></span>
+            <span id="weather-clock" class="weather-clock"></span>
+          </span>
+        </button>
+        <button id="menu-button" type="button" class="menu-chip">
+          <kbd>Esc</kbd>
+          Menu
+        </button>
+        <p id="fps-counter" class="fps-counter" aria-live="off" hidden>
+          <span id="fps-rate"></span>
+          <span id="fps-detail" class="fps-detail"></span>
+        </p>
+        <div id="wanted-stars" class="wanted-stars" role="img" aria-label="Not wanted" hidden>
+          <span class="wanted-star"></span>
+          <span class="wanted-star"></span>
+          <span class="wanted-star"></span>
+          <span class="wanted-star"></span>
+          <span class="wanted-star"></span>
+        </div>
+      </div>
+      <div id="world-status" class="world-status" role="status" hidden></div>
+      <p id="look-hint" class="look-hint">Drag to move · Right-drag to turn · Scroll to zoom</p>
+      <div id="area-banner" class="area-banner" aria-live="polite"></div>
+      <div class="damage-edge" aria-hidden="true"></div>
+      <div id="hit-flash" class="hit-flash" aria-hidden="true"></div>
+      <div id="honk-indicator" class="honk-indicator" hidden>HONK</div>
+      <div id="door-prompt" class="door-prompt" role="status" hidden>
+        <kbd>E</kbd>
+        <span></span>
+      </div>
+      <div id="fade-screen" class="fade-screen" aria-hidden="true"></div>
+      <div id="big-map" class="big-map" role="dialog" aria-label="Campus map" hidden>
+        <div id="big-map-view" class="big-map-view"></div>
+        <div class="big-map-bar">
+          <h2 class="big-map-title">Campus map</h2>
+          <p id="big-map-hint" class="big-map-hint"></p>
+          <button id="big-map-clear" type="button" class="secondary-button" hidden>
+            Clear waypoint
+          </button>
+          <button id="big-map-close" type="button" class="menu-chip"><kbd>M</kbd> Close</button>
+        </div>
+        <p class="big-map-credit">© OpenStreetMap · OpenFreeMap · OpenMapTiles</p>
+      </div>
+      <div id="duel-hud" class="duel-hud" aria-live="polite">
+        <p id="duel-score" class="duel-score" hidden></p>
+        <p id="duel-prompt" class="duel-prompt" hidden></p>
+        <p id="duel-countdown" class="duel-countdown" hidden></p>
+        <div id="duel-result" class="duel-result" role="status" hidden>
+          <h2 id="duel-result-title"></h2>
+          <p id="duel-result-note"></p>
+          <p id="duel-result-stats" class="duel-result-stats"></p>
+        </div>
+      </div>
+      <div id="end-screen" class="end-screen" role="alert" hidden>
+        <p id="end-title" class="end-title"></p>
+        <p id="end-note" class="end-note"></p>
+      </div>
+      <div id="crosshair" class="crosshair" aria-hidden="true">
+        <span class="crosshair-line crosshair-up"></span>
+        <span class="crosshair-line crosshair-down"></span>
+        <span class="crosshair-line crosshair-left"></span>
+        <span class="crosshair-line crosshair-right"></span>
+        <span class="crosshair-dot"></span>
+      </div>
+      <div id="game-hud" class="game-hud" hidden>
+        <div class="hud-panel">
+          <p id="hud-status" class="hud-status" aria-live="off"></p>
+          <div id="hud-nearby" aria-live="polite"></div>
+          <div id="hud-campaign" class="hud-mission" hidden></div>
+          <div id="hud-mission" class="hud-mission" hidden></div>
+        </div>
+        <div class="minimap-frame">
+          <div id="minimap" class="minimap" aria-label="Street map around you"></div>
+          <div class="minimap-player" aria-hidden="true"></div>
+        </div>
+        <p class="minimap-credit">© OpenStreetMap · OpenFreeMap · OpenMapTiles</p>
+        <div class="vitals" aria-label="Health and stamina">
+          <div class="vital">
+            <span class="vital-label">HP</span>
+            <div class="vital-bar"><div id="health-fill" class="vital-fill health-fill"></div></div>
+          </div>
+          <div class="vital walking-only">
+            <span class="vital-label">STA</span>
+            <div class="vital-bar">
+              <div id="stamina-fill" class="vital-fill stamina-fill"></div>
+            </div>
+          </div>
+        </div>
+        <div id="inventory" class="inventory walking-only" role="group" aria-label="Inventory">
+          <button type="button" data-item="hands" aria-pressed="true">
+            <kbd>1</kbd>
+            Hands
+          </button>
+          <button type="button" data-item="blaster" aria-pressed="false">
+            <kbd>2</kbd>
+            Blaster
+          </button>
+          <button type="button" data-item="blade" aria-pressed="false">
+            <kbd>3</kbd>
+            Energy blade
+          </button>
+          <button id="use-item" type="button" class="inventory-use">
+            <kbd>Q</kbd>
+            Use
+          </button>
+        </div>
+        <div id="gauges" class="gauges driving-only" aria-hidden="true"></div>
+        <div id="flight-gauges" class="gauges flying-only" aria-hidden="true"></div>
+        <div id="game-pad" class="game-pad" role="group" aria-label="On-screen controls">
+          <button type="button" data-action="turnLeft" aria-label="Turn left">&#x21B6;</button>
+          <button type="button" data-action="forward" aria-label="Forward">&#x25B2;</button>
+          <button type="button" data-action="turnRight" aria-label="Turn right">&#x21B7;</button>
+          <button type="button" data-action="left" class="walking-only" aria-label="Step left">
+            &#x25C0;
+          </button>
+          <button type="button" data-action="back" aria-label="Back, or brake">&#x25BC;</button>
+          <button type="button" data-action="right" class="walking-only" aria-label="Step right">
+            &#x25B6;
+          </button>
+          <button
+            type="button"
+            data-action="lower"
+            class="walking-only"
+            aria-label="Lower your view"
+          >
+            &#x2913;
+          </button>
+          <span class="game-pad-label walking-only" aria-hidden="true">Height</span>
+          <button
+            type="button"
+            data-action="rise"
+            class="walking-only"
+            aria-label="Raise your view"
+          >
+            &#x2912;
+          </button>
+          <button type="button" data-action="handbrake" class="walking-only game-pad-wide">
+            Jump
+          </button>
+        </div>
+      </div>
+      <dialog id="cutscene" class="cutscene" aria-labelledby="cutscene-heading">
+        <p id="cutscene-heading" class="cutscene-heading"></p>
+        <p id="cutscene-speaker" class="cutscene-speaker"></p>
+        <p id="cutscene-line" class="cutscene-line"></p>
+        <div class="cutscene-buttons">
+          <span id="cutscene-progress" class="cutscene-progress"></span>
+          <button id="cutscene-skip" type="button" class="link-button">
+            Skip
+            <kbd>Esc</kbd>
+          </button>
+          <button id="cutscene-continue" type="button" class="primary-button">Continue</button>
+        </div>
+      </dialog>
+      <button id="online-chip" type="button" class="online-chip" hidden>
+        <span class="online-dot" aria-hidden="true"></span>
+        <span id="online-chip-text"></span>
+      </button>
+      <p id="online-notice" class="online-notice" role="status" hidden></p>
+      <div id="player-list" class="player-list-overlay" hidden>
+        <h2 id="player-list-title" class="player-list-title"></h2>
+        <ul id="player-list-items" class="player-list"></ul>
+      </div>
+      <div id="pause-menu" class="pause-menu" hidden>
+        <div class="pause-panel" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+          <section class="pause-page" data-page="main">
+            <h2 id="pause-title" class="pause-title">Paused</h2>
+            <button type="button" class="menu-item" data-action="resume">Resume</button>
+            <button id="pause-join" type="button" class="menu-item" data-open="online-join">
+              Play online
+            </button>
+            <button id="pause-room" type="button" class="menu-item" data-open="online-room" hidden>
+              Online players
+            </button>
+            <button type="button" class="menu-item" data-open="weather">Weather</button>
+            <button type="button" class="menu-item" data-open="controls">Controls</button>
+            <button type="button" class="menu-item" data-open="settings">Settings</button>
+            <button type="button" class="menu-item" data-open="credits">Credits</button>
+            <button type="button" class="menu-item menu-item-quiet" data-open="quit">
+              Quit to main menu
+            </button>
+          </section>
+          <section class="pause-page" data-page="quit" hidden>
+            <h2 id="quit-title" class="pause-title">Quit?</h2>
+            <p class="pause-note">
+              Leave this game for the main menu? A delivery or campaign chapter under way ends, and
+              your wanted level is cleared. Finished chapters are kept.
+            </p>
+            <button type="button" class="menu-item" data-action="quit">Quit to main menu</button>
+            <button type="button" class="menu-back">Cancel</button>
+          </section>
+          <section class="pause-page" data-page="online-join" hidden>
+            <h2 id="join-title" class="pause-title">Play online</h2>
+            <p class="pause-note">
+              Everyone shares one campus. Pick the name other players will see, then press Play.
+            </p>
+            <form id="join-form" class="online-form" novalidate>
+              <label class="online-field">
+                <span>Your name</span>
+                <input
+                  id="join-name"
+                  type="text"
+                  maxlength="16"
+                  autocomplete="nickname"
+                  spellcheck="false"
+                  placeholder="Up to 16 letters"
+                />
+              </label>
+              <button id="join-submit" type="submit" class="primary-button">Play</button>
+            </form>
+            <p id="join-status" class="online-status" role="status"></p>
+            <button type="button" class="menu-back">Back</button>
+          </section>
+          <section class="pause-page" data-page="online-room" hidden>
+            <h2 id="room-title" class="pause-title">Online</h2>
+            <p id="room-summary" class="pause-note"></p>
+            <p id="room-status" class="online-status" role="status"></p>
+            <ul id="room-players" class="player-list room-players"></ul>
+            <div id="room-play" class="room-play" role="group" aria-label="Start playing">
+              <button type="button" class="primary-button" data-play="driving">Drive</button>
+              <button type="button" class="primary-button" data-play="walking">Walk</button>
+              <button type="button" class="primary-button" data-play="flying">Fly</button>
+            </div>
+            <button type="button" class="menu-item room-resume" data-action="resume">Resume</button>
+            <button id="room-leave" type="button" class="menu-item menu-item-quiet">
+              Go offline
+            </button>
+            <button type="button" class="menu-back">Back</button>
+          </section>
+          <section class="pause-page" data-page="weather" hidden>
+            <h2 id="weather-title" class="pause-title">
+              Weather <span class="pause-hint">Hotkey T</span>
+            </h2>
+            <div id="weather-choices" class="weather-choices"></div>
+            <button type="button" class="menu-back">Back</button>
+          </section>
+          <section class="pause-page" data-page="controls" hidden>
+            <h2 id="controls-title" class="pause-title">Controls</h2>
+            <dl class="controls-list">
+              <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt>
+              <dd>Move, or drive</dd>
+              <dt><kbd>Shift</kbd></dt>
+              <dd>Sprint on foot</dd>
+              <dt><kbd>Space</kbd></dt>
+              <dd>Jump on foot, handbrake in the car</dd>
+              <dt><kbd>H</kbd></dt>
+              <dd>Honk the horn in the car, for as long as you hold it</dd>
+              <dt><kbd>E</kbd></dt>
+              <dd>Get in or out of a car; go in or out of a building at its door</dd>
+              <dt><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd></dt>
+              <dd>Hands, blaster, energy blade</dd>
+              <dt><kbd>Q</kbd> or click</dt>
+              <dd>Punch with empty hands, or use what you hold</dd>
+              <dt><kbd>X</kbd></dt>
+              <dd>Online: challenge the player you are looking at to a duel</dd>
+              <dt><kbd>Y</kbd><kbd>N</kbd></dt>
+              <dd>Online: accept or decline a duel</dd>
+              <dt>Hold <kbd>Tab</kbd></dt>
+              <dd>Online: see everyone playing</dd>
+              <dt>Mouse</dt>
+              <dd>Look around on foot, once you click the game</dd>
+              <dt><kbd>R</kbd><kbd>F</kbd></dt>
+              <dd>Raise or lower your view</dd>
+              <dt><kbd>C</kbd></dt>
+              <dd>Next campaign chapter</dd>
+              <dt><kbd>M</kbd></dt>
+              <dd>Open the map; click a landmark there to set a waypoint</dd>
+              <dt><kbd>Backspace</kbd></dt>
+              <dd>Clear the waypoint</dd>
+              <dt><kbd>B</kbd></dt>
+              <dd>Delivery job, while driving</dd>
+              <dt><kbd>T</kbd></dt>
+              <dd>Change the weather</dd>
+              <dt>In the helicopter</dt>
+              <dd>
+                <kbd>W</kbd><kbd>S</kbd> nose down and up, <kbd>A</kbd><kbd>D</kbd> bank,
+                <kbd>Q</kbd><kbd>E</kbd> or the mouse turn, <kbd>Space</kbd> climb,
+                <kbd>Shift</kbd> descend; <kbd>E</kbd> once landed gets out
+              </dd>
+              <dt><kbd>F3</kbd></dt>
+              <dd>Show or hide the frame rate</dd>
+              <dt><kbd>Esc</kbd></dt>
+              <dd>This menu</dd>
+            </dl>
+            <button type="button" class="menu-back">Back</button>
+          </section>
+          <section class="pause-page" data-page="settings" hidden>
+            <h2 id="settings-title" class="pause-title">Settings</h2>
+            <div class="setting">
+              <span>Graphics</span>
+              <div id="setting-quality" class="segmented" role="group" aria-label="Graphics">
+                <button type="button" data-quality="low" aria-pressed="false">Low</button>
+                <button type="button" data-quality="medium" aria-pressed="true">Medium</button>
+                <button type="button" data-quality="high" aria-pressed="false">High</button>
+              </div>
+            </div>
+            <label class="setting">
+              <span>Glow round lights</span>
+              <input id="setting-glow" type="checkbox" checked />
+            </label>
+            <label class="setting">
+              <span>Landmark labels</span>
+              <input id="setting-labels" type="checkbox" checked />
+            </label>
+            <label class="setting">
+              <span>Sound</span>
+              <input id="setting-sound" type="checkbox" checked />
+            </label>
+            <label class="setting">
+              <span>Frame rate counter <span class="pause-hint">F3</span></span>
+              <input id="setting-fps" type="checkbox" />
+            </label>
+            <div class="setting">
+              <span>Picture</span>
+              <div id="setting-sharpness" class="segmented" role="group" aria-label="Picture">
+                <button type="button" data-sharpness="auto" aria-pressed="true">Auto</button>
+                <button type="button" data-sharpness="fast" aria-pressed="false">Fast</button>
+                <button type="button" data-sharpness="sharp" aria-pressed="false">Sharp</button>
+              </div>
+            </div>
+            <button type="button" class="menu-back">Back</button>
+          </section>
+          <section class="pause-page" data-page="credits" hidden>
+            <h2 id="credits-title" class="pause-title">Credits</h2>
+            <p class="credits-text">
+              Map data ©
+              <a
+                href="https://www.openstreetmap.org/copyright"
+                target="_blank"
+                rel="noopener noreferrer"
+                >OpenStreetMap</a
+              >
+              contributors. Minimap by OpenFreeMap and OpenMapTiles. Aerial photos: USDA NAIP.
+              Surfaces and sky: Poly Haven (CC0). Car: "Car Concept" by Eric Chadwick, © 2024
+              Darmstadt Graphics Group GmbH,
+              <a
+                href="https://creativecommons.org/licenses/by/4.0/"
+                target="_blank"
+                rel="noopener noreferrer"
+                >CC BY 4.0</a
+              >. Fonts: Bebas Neue and Rajdhani, from Google Fonts.
+            </p>
+            <button type="button" class="menu-back">Back</button>
+          </section>
+        </div>
+      </div>
+      <div id="start-screen" class="start-screen">
+        <img
+          id="start-backdrop"
+          class="start-backdrop"
+          src="./src/assets/title-scene.svg"
+          alt=""
+          aria-hidden="true"
+        />
+        <div class="start-card">
+          <p class="start-kicker">University of Illinois · Champaign-Urbana</p>
+          <h1 class="start-title">
+            <img src="./src/assets/title-logo.svg" alt="Illini Theft Auto" />
+          </h1>
+          <p class="start-tagline">An open-world campus. Drive it, walk it, own the night.</p>
+          <nav class="start-menu" aria-label="Main menu">
+            <button id="start-driving" type="button" class="start-item" style="--order: 0" disabled>
+              <span class="start-item-name">Drive</span>
+              <span class="start-item-hint">Take a car out round campus</span>
+            </button>
+            <button id="start-walking" type="button" class="start-item" style="--order: 1" disabled>
+              <span class="start-item-name">Walk</span>
+              <span class="start-item-hint">On foot, in first person</span>
+            </button>
+            <button id="start-flying" type="button" class="start-item" style="--order: 2" disabled>
+              <span class="start-item-name">Fly</span>
+              <span class="start-item-hint">Take the helicopter up from its helipad</span>
+            </button>
+            <button id="start-online" type="button" class="start-item" style="--order: 3" disabled>
+              <span class="start-item-name">Play online</span>
+              <span class="start-item-hint">Type a name and join everyone on campus</span>
+            </button>
+            <button id="start-room" type="button" class="start-item" style="--order: 3" hidden>
+              <span class="start-item-name">Online</span>
+              <span id="start-room-hint" class="start-item-hint"></span>
+            </button>
+            <div class="start-pair">
+              <button id="start-settings" type="button" class="start-item" style="--order: 5">
+                <span class="start-item-name">Settings</span>
+                <span class="start-item-hint">Graphics, sound, frame rate</span>
+              </button>
+              <button id="start-controls" type="button" class="start-item" style="--order: 6">
+                <span class="start-item-name">Controls</span>
+                <span class="start-item-hint">Keys and mouse</span>
+              </button>
+            </div>
+            <button id="start-explore" type="button" class="start-item" style="--order: 7" disabled>
+              <span class="start-item-name">Explore the map</span>
+              <span class="start-item-hint">Look round freely, without playing</span>
+            </button>
+          </nav>
+          <p id="start-note" class="start-note">Loading the campus…</p>
+          <p class="start-credits">
+            Map © OpenStreetMap contributors · Aerial photos USDA NAIP · Car "Car Concept" by Eric
+            Chadwick, CC BY 4.0 · Full credits in the menu
+          </p>
+        </div>
+      </div>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
